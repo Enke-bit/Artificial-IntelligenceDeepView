@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual Environment
+/sanal-ortam-1/
+venv/
+env/
+
+# Django
+*.log
+db.sqlite3
+
+# IDE / Editor
+.idea/
+.vscode/
+
+# OS
+.DS_Store

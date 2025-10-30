@@ -1,0 +1,210 @@
+<!doctype html>
+{% load static %}
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Artificial IntelligenceDeepView - Visual Model Builder</title>
+  <link rel="stylesheet" href="{% static 'deepview/app.css' %}">
+  <script defer src="{% static 'deepview/app.js' %}"></script>
+  <style>
+    /* Figma Tasarımından Esinlenilmiş Modern Koyu Tema */
+    body {
+      background-color: #111827; /* Koyu Mavi-Gri Arka Plan */
+      color: #D1D5DB; /* Açık Gri Metin Rengi */
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      background-color: #1F2937; /* Konteyner için daha açık koyu ton */
+      max-width: 1200px;
+      margin: 2rem auto;
+      padding: 2rem;
+      border: 1px solid #374151;
+      border-radius: 8px;
+    }
+    header {
+      border-bottom: 1px solid #374151;
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.5rem;
+      text-align: center; /* Başlığı ortala */
+    }
+    h1, h2 {
+      color: #F9FAFB; /* Başlıklar için beyaz */
+      margin-top: 0;
+    }
+    h2 {
+      margin-top: 2rem;
+      border-top: 1px solid #374151;
+      padding-top: 2rem;
+    }
+    section {
+      margin-bottom: 1rem;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+    }
+    label {
+      color: #9CA3AF; /* Etiketler için daha soluk gri */
+      margin-bottom: 0.5rem;
+      font-size: 0.875rem;
+    }
+    input, select, textarea {
+      background-color: #374151;
+      color: #F9FAFB;
+      border: 1px solid #4B5563;
+      border-radius: 6px;
+      padding: 0.75rem;
+      font-size: 1rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #4F46E5; /* Vurgu Rengi */
+      box-shadow: 0 0 0 2px #3730a3;
+    }
+    button {
+      border-radius: 6px;
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.1s ease-in-out;
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    #generate {
+      background: linear-gradient(to right, #4F46E5, #7C3AED);
+      color: #fff;
+    }
+    #preview, #add-layer, .layer-control button {
+      background-color: #374151;
+      color: #E5E7EB;
+      border: 1px solid #4B5563;
+    }
+    .actions {
+      grid-column: 1 / -1; /* Tüm sütunları kapla */
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    #layers .layer-control {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    #layers .layer-control input {
+      flex-grow: 1;
+    }
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      padding: 2rem 1rem;
+      color: #6B7280; /* Footer için daha soluk metin */
+    }
+    footer a {
+      color: #9CA3AF;
+      text-decoration: none;
+      transition: color 0.2s ease-in-out;
+    }
+    footer a:hover {
+      color: #4F46E5; /* Vurgu Rengi */
+    }
+    .footer-links {
+      margin-top: 0.5rem;
+    }
+    .canvas {
+      position: relative; /* SVG katmanı için konumlandırma bağlamı */
+      min-height: 250px;
+      border: 1px solid #374151;
+      background-color: #111827; /* Arka planla aynı renk */
+      padding: 1.5rem;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center; /* Görselleştirmeyi ortala */
+      align-items: center; /* Dikeyde ortala */
+      gap: 50px; /* Katmanlar arası boşluğu artır */
+    }
+    .layer-column {
+      display: flex;
+      flex-direction: column;
+      gap: 15px; /* Nöronlar arası boşluk */
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Artificial IntelligenceDeepView</h1>
+    </header>
+
+    <section class="controls">
+      <div class="field-group">
+        <div class="field">
+          <label for="input-dim">Input Dimension</label>
+          <input id="input-dim" type="number" value="4" min="1" title="Modelin girdi katmanındaki nöron (özellik) sayısı." />
+        </div>
+        <div class="field">
+          <label for="output-dim">Output Dimension</label>
+          <input id="output-dim" type="number" value="1" min="1" title="Modelin çıktı katmanındaki nöron sayısı. Sınıflandırma için sınıf sayısı, regresyon için genellikle 1'dir." />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field">
+          <label>Hidden Layers</label>
+          <div id="layers"></div>
+          <button id="add-layer" style="margin-top: 0.5rem;" title="Modele yeni bir gizli katman ekler.">+ Add Layer</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field">
+          <label for="activation">Activation Function</label>
+          <select id="activation" title="Gizli katmanlardaki nöronlar için kullanılacak aktivasyon fonksiyonu.">
+            <option value="relu" title="Rectified Linear Unit: Negatif değerleri sıfırlar, pozitif değerleri korur. Genellikle iyi bir başlangıç noktasıdır.">relu</option>
+            <option value="tanh" title="Hiperbolik Tanjant: Değerleri -1 ile 1 arasına sıkıştırır.">tanh</option>
+            <option value="sigmoid" title="Sigmoid: Değerleri 0 ile 1 arasına sıkıştırır. Genellikle ikili sınıflandırma çıktılarında kullanılır.">sigmoid</option>
+            <option value="linear" title="Lineer: Aktivasyon uygulamaz, girdiyi olduğu gibi bırakır. Genellikle regresyon problemlerinin çıktı katmanında kullanılır.">linear</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="visual">
+      <div class="canvas" id="canvas"></div>
+    </section>
+
+    <section class="code">
+      <h2>Generated Python (Keras)</h2>
+      <div class="actions" style="margin-bottom: 1rem; margin-top: 0;">
+        <button id="generate" title="Yukarıdaki ayarlara göre Python Keras kodunu oluşturur.">Generate Code</button>
+        <button id="preview" title="Mevcut model mimarisini yukarıdaki kanvasta görselleştirir.">Preview Layers</button>
+      </div>
+      <textarea id="code-area" rows="14" readonly></textarea>
+    </section>
+  </div>
+
+  <footer>
+    <p>İbrahim Püsküllü | Veri Bilimci | Gaziantep</p>
+    <div class="footer-links">
+      <a href="mailto:ibrpskkl@gmail.com" title="E-posta Gönder">Email</a> &bull;
+      <a href="https://www.linkedin.com/in/ibrahim-p%C3%BCsk%C3%BCll%C3%BC-73561529b/" target="_blank" rel="noopener noreferrer" title="LinkedIn Profilini Ziyaret Et">LinkedIn</a> &bull;
+      <a href="https://github.com/Enke-bit" target="_blank" rel="noopener noreferrer" title="GitHub Profilini Ziyaret Et">GitHub</a> &bull;
+      <a href="https://medium.com/@ibrahimpuskullu44" target="_blank" rel="noopener noreferrer" title="Medium Profilini Ziyaret Et">Medium</a>
+    </div>
+  </footer>
+  <!-- ensure csrf token is rendered so cookie is available for AJAX -->
+  <form id="csrf-form" style="display:none">{% csrf_token %}</form>
+</body>
+</html>
